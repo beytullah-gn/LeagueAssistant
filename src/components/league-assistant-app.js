@@ -73,6 +73,19 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
+function buildRolePayload(values, excludedRole = null) {
+  return SLOT_ROLES.reduce((payload, slotRole, index) => {
+    const value = values[index];
+
+    if (!value || slotRole === excludedRole) {
+      return payload;
+    }
+
+    payload[slotRole] = value;
+    return payload;
+  }, {});
+}
+
 function buildPickPayload({
   role,
   alliedPicks,
@@ -84,10 +97,11 @@ function buildPickPayload({
 
   return {
     role,
-    alliedPicks: alliedPicks.filter(
-      (_, index) => index !== currentRoleIndex && alliedPicks[index]
+    alliedPicks: buildRolePayload(
+      alliedPicks,
+      currentRoleIndex >= 0 ? SLOT_ROLES[currentRoleIndex] : null
     ),
-    enemyPicks: enemyPicks.filter(Boolean),
+    enemyPicks: buildRolePayload(enemyPicks),
     alliedBans: alliedBans.filter(Boolean),
     enemyBans: enemyBans.filter(Boolean),
     candidateChampionSlug:
@@ -110,8 +124,8 @@ function buildGamePayload({
 
   return {
     role,
-    alliedPicks: resolvedAlliedPicks.filter(Boolean),
-    enemyPicks: enemyPicks.filter(Boolean),
+    alliedPicks: buildRolePayload(resolvedAlliedPicks),
+    enemyPicks: buildRolePayload(enemyPicks),
     alliedBans: alliedBans.filter(Boolean),
     enemyBans: enemyBans.filter(Boolean),
     championSlug: lockedChampionSlug,
