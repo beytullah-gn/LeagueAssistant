@@ -35,6 +35,11 @@ yarn-error.log*
 
 # vercel
 .vercel
+*.zip
+
+# local/deployment artifacts
+ecosystem.config.cjs
+DEPLOYMENT.md
 
 # typescript
 *.tsbuildinfo

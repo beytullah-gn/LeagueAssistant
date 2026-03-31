@@ -1,20 +1,17 @@
 import { getBootstrapData } from "@/lib/server/league-api";
+import { jsonError, jsonSuccess } from "@/lib/server/public-api";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const payload = await getBootstrapData();
-    return Response.json(payload);
+    return jsonSuccess(payload);
   } catch (error) {
-    return Response.json(
-      {
-        error: "Bootstrap data could not be loaded.",
-        details: error instanceof Error ? error.message : String(error),
-      },
-      {
-        status: 500,
-      }
+    return jsonError(
+      "Bootstrap data could not be loaded.",
+      500,
+      error instanceof Error ? error.message : String(error)
     );
   }
 }

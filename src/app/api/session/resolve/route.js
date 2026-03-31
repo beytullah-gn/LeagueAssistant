@@ -1,21 +1,34 @@
 import { resolveShareSession } from "@/lib/server/league-api";
+import {
+  guardPublicApi,
+  jsonError,
+  jsonSuccess,
+  sanitizeResolveRequest,
+} from "@/lib/server/public-api";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request) {
+  const { body, errorResponse } = await guardPublicApi(request, {
+    scope: "session-resolve",
+    maxRequests: 30,
+    windowMs: 60_000,
+    parseBody: true,
+    sanitize: sanitizeResolveRequest,
+  });
+
+  if (errorResponse) {
+    return errorResponse;
+  }
+
   try {
-    const payload = await request.json();
-    const response = await resolveShareSession(payload.sessionToken);
-    return Response.json(response);
+    const response = await resolveShareSession(body.sessionToken);
+    return jsonSuccess(response);
   } catch (error) {
-    return Response.json(
-      {
-        error: "Share session could not be resolved.",
-        details: error instanceof Error ? error.message : String(error),
-      },
-      {
-        status: 400,
-      }
+    return jsonError(
+      "Share session could not be resolved.",
+      400,
+      error instanceof Error ? error.message : String(error)
     );
   }
 }

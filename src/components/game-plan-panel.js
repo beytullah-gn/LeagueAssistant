@@ -77,7 +77,7 @@ function AssetIcon({
 
 function PlanBlock({ label, children }) {
   return (
-    <section className="border-t border-white/8 pt-3">
+    <section className="min-w-0 border-t border-white/8 pt-3">
       <p className="text-[9px] uppercase tracking-[0.18em] text-[var(--ink-muted)]">
         {label}
       </p>
@@ -107,7 +107,7 @@ function AssetRail({ items, emptyText }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(140px,1fr))]">  
       {items.map((item) => (
         <div
           key={item.key || item.name}
@@ -145,7 +145,7 @@ function AbilityStrip({ abilities, emptyText }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+    <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(100px,1fr))]">  
       {abilities.map((ability) => (
         <div
           key={`${ability.slot || "passive"}-${ability.name}`}
@@ -173,15 +173,149 @@ function AbilityStrip({ abilities, emptyText }) {
   );
 }
 
-function SkillLevelGrid({ levels, emptyText }) {
-  if (!levels?.length) {
+function HelperRoute({ title, route, emptyText }) {
+  if (!route) {
     return (
       <p className="text-[11px] leading-5 text-[var(--ink-muted)]">{emptyText}</p>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+    <div className="border border-white/8 bg-[rgba(6,12,18,0.82)] px-3 py-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <AssetIcon
+          src={route.target?.imageUrl}
+          alt={route.target?.name || title}
+          fallback={route.target?.shortLabel || route.target?.name || title}
+          sizeClassName="h-10 w-10"
+          radiusClassName="rounded-md"
+        />
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            {title}
+          </p>
+          <p className="truncate text-[12px] font-medium text-[var(--ink-strong)]">
+            {route.target?.name || "No target"}
+          </p>
+        </div>
+      </div>
+      {route.note ? (
+        <p className="mt-2 text-[11px] leading-5 text-[var(--ink-soft)]">
+          {route.note}
+        </p>
+      ) : null}
+      <div className="mt-3">
+        <AssetRail items={route.components} emptyText="No component path available." />
+      </div>
+    </div>
+  );
+}
+
+function PivotCard({ pivot }) {
+  if (!pivot) {
+    return null;
+  }
+
+  return (
+    <div className="border border-white/8 bg-[rgba(6,12,18,0.82)] px-3 py-3">
+      <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+        {pivot.label}
+      </p>
+      <p className="mt-2 text-[11px] leading-5 text-[var(--ink-soft)]">
+        {pivot.note}
+      </p>
+      <div className="mt-3">
+        <AssetRail items={pivot.items} emptyText="No pivot options available." />
+      </div>
+    </div>
+  );
+}
+
+function BootsTimingCard({ bootsPlan }) {
+  if (!bootsPlan?.target) {
+    return (
+      <p className="text-[11px] leading-5 text-[var(--ink-muted)]">
+        No boots timing guidance available.
+      </p>
+    );
+  }
+
+  return (
+    <div className="border border-white/8 bg-[rgba(6,12,18,0.82)] px-3 py-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <AssetIcon
+          src={bootsPlan.target.imageUrl}
+          alt={bootsPlan.target.name}
+          fallback={bootsPlan.target.shortLabel || bootsPlan.target.name}
+          sizeClassName="h-10 w-10"
+          radiusClassName="rounded-md"
+        />
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            {bootsPlan.timingLabel}
+          </p>
+          <p className="truncate text-[12px] font-medium text-[var(--ink-strong)]">
+            {bootsPlan.target.name}
+          </p>
+        </div>
+      </div>
+      <p className="mt-2 text-[11px] leading-5 text-[var(--ink-soft)]">
+        {bootsPlan.note}
+      </p>
+      {bootsPlan.components?.length ? (
+        <div className="mt-3">
+          <AssetRail
+            items={bootsPlan.components}
+            emptyText="No base boots path available."
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function RecallCard({ recall }) {
+  if (!recall) {
+    return (
+      <p className="text-[11px] leading-5 text-[var(--ink-muted)]">
+        No recall plan available.
+      </p>
+    );
+  }
+
+  return (
+    <div className="border border-white/8 bg-[rgba(6,12,18,0.82)] px-3 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+          {recall.label}
+        </p>
+        {recall.goldHint ? (
+          <span className="border border-[var(--gold-strong)]/25 bg-[rgba(200,160,82,0.1)] px-2 py-1 text-[9px] font-medium uppercase tracking-[0.14em] text-[var(--gold-strong)]">
+            {recall.goldHint}
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-2 text-[11px] leading-5 text-[var(--ink-soft)]">
+        {recall.note}
+      </p>
+      <div className="mt-3">
+        <AssetRail items={recall.items} emptyText="No recall path available." />
+      </div>
+    </div>
+  );
+}
+
+function LegacySkillOpening({ levels }) {
+  if (!levels?.length) {
+    return (
+      <p className="text-[11px] leading-5 text-[var(--ink-muted)]">
+        No opening levels available.
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-3 gap-2">
       {levels.map((entry) => (
         <div
           key={`${entry.level}-${entry.slot}`}
@@ -214,6 +348,93 @@ function SkillLevelGrid({ levels, emptyText }) {
   );
 }
 
+function SkillTable({ skillPlan, spellMap }) {
+  if (!skillPlan?.levels?.length) {
+    return (
+      <p className="text-[11px] leading-5 text-[var(--ink-muted)]">
+        No full path available.
+      </p>
+    );
+  }
+
+  const slots = ["Q", "W", "E", "R"];
+  const colTemplate = "40px repeat(18, 1fr)";
+
+  return (
+    <div className="min-w-0 w-full rounded border border-white/8 bg-[rgba(4,8,14,0.72)] px-2 py-2">
+      {/* Level header */}
+      <div
+        className="grid mb-1"
+        style={{ gridTemplateColumns: colTemplate }}
+      >
+        <div />
+        {Array.from({ length: 18 }, (_, i) => i + 1).map((level) => (
+          <div
+            key={level}
+            className="flex items-center justify-center text-[8px] font-medium text-[var(--ink-muted)]"
+          >
+            {level}
+          </div>
+        ))}
+      </div>
+
+      {/* Skill rows */}
+      <div className="grid gap-[3px]">
+        {slots.map((slot) => {
+          const ability = spellMap.get(slot);
+
+          return (
+            <div
+              key={slot}
+              className="grid items-center"
+              style={{ gridTemplateColumns: colTemplate }}
+            >
+              {/* Slot header */}
+              <div
+                className="flex items-center gap-1 pr-1"
+                title={ability?.name || slot}
+              >
+                <AssetIcon
+                  src={ability?.imageUrl}
+                  alt={ability?.name || slot}
+                  fallback={slot}
+                  sizeClassName="h-6 w-6 shrink-0"
+                  radiusClassName="rounded"
+                />
+                <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--gold-strong)]">
+                  {slot}
+                </span>
+              </div>
+
+              {/* Level cells */}
+              {skillPlan.levels.map((entry) => {
+                const active = entry.slot === slot;
+
+                return (
+                  <div
+                    key={`${slot}-${entry.level}`}
+                    title={active ? `Level ${entry.level}: ${entry.spellName}` : undefined}
+                    className={[
+                      "aspect-square flex items-center justify-center border text-[8px] font-bold leading-none",
+                      active
+                        ? "border-[var(--gold-strong)]/65 bg-[rgba(200,160,82,0.2)] text-[var(--gold-strong)]"
+                        : "border-white/6 bg-[rgba(255,255,255,0.025)]",
+                    ].join(" ")}
+                  >
+                    {active ? (
+                      <span>{entry.level}</span>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function GamePlanPanel({ gamePlan }) {
   if (!gamePlan?.guide) {
     return (
@@ -240,6 +461,7 @@ export default function GamePlanPanel({ gamePlan }) {
     core: [],
     situational: [],
     boots: [],
+    helper: null,
   };
   const skillPlan = guide.skillPlan || {
     opening: [],
@@ -271,6 +493,7 @@ export default function GamePlanPanel({ gamePlan }) {
       : null,
     ...(kit.spells || []),
   ].filter(Boolean);
+  const spellMap = new Map((kit.spells || []).map((spell) => [spell.slot, spell]));
 
   return (
     <article className="border border-white/10 bg-[rgba(8,14,22,0.78)] px-4 py-4 sm:px-5">
@@ -331,7 +554,7 @@ export default function GamePlanPanel({ gamePlan }) {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        <div className="grid gap-4">
+        <div className="grid min-w-0 gap-4">
           <PlanBlock label="Execution checklist">
             {renderList(
               guide.executionChecklist,
@@ -364,9 +587,9 @@ export default function GamePlanPanel({ gamePlan }) {
           </PlanBlock>
         </div>
 
-        <div className="grid gap-4">
+        <div className="grid min-w-0 gap-4">
           <PlanBlock label="Build path">
-            <div className="grid gap-3">
+            <div className="grid min-w-0 gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
                   Start
@@ -405,20 +628,47 @@ export default function GamePlanPanel({ gamePlan }) {
                   <AssetRail items={itemPlan.boots} emptyText="No boots guidance available." />
                 </div>
               </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+                  Purchase helper
+                </p>
+                <div className="mt-2 grid min-w-0 gap-3">
+                  <RecallCard recall={itemPlan.helper?.firstRecall} />
+                  {(itemPlan.helper?.economyBranches || []).map((branch) => (
+                    <RecallCard key={branch.state} recall={branch} />
+                  ))}
+                  <BootsTimingCard bootsPlan={itemPlan.helper?.bootsPlan} />
+                  <HelperRoute
+                    title="First item route"
+                    route={itemPlan.helper?.firstItem}
+                    emptyText="No first item route available."
+                  />
+                  <HelperRoute
+                    title="Second item route"
+                    route={itemPlan.helper?.secondItem}
+                    emptyText="No second item route available."
+                  />
+                  <HelperRoute
+                    title="Third item route"
+                    route={itemPlan.helper?.thirdItem}
+                    emptyText="No third item route available."
+                  />
+                  {(itemPlan.helper?.pivots || []).map((pivot) => (
+                    <PivotCard key={pivot.label} pivot={pivot} />
+                  ))}
+                </div>
+              </div>
             </div>
           </PlanBlock>
 
           <PlanBlock label="Skill plan">
-            <div className="grid gap-3">
+            <div className="grid min-w-0 gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
                   Opening levels 1-3
                 </p>
                 <div className="mt-2">
-                  <SkillLevelGrid
-                    levels={openingLevels}
-                    emptyText="No opening levels available."
-                  />
+                  <LegacySkillOpening levels={openingLevels} />
                 </div>
               </div>
               <div className="border border-white/8 bg-[rgba(6,12,18,0.82)] px-3 py-3">
@@ -443,13 +693,10 @@ export default function GamePlanPanel({ gamePlan }) {
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
-                  Full 1-18 path
+                  Full 1-18 table
                 </p>
                 <div className="mt-2">
-                  <SkillLevelGrid
-                    levels={skillPlan.levels}
-                    emptyText="No full path available."
-                  />
+                  <SkillTable skillPlan={skillPlan} spellMap={spellMap} />
                 </div>
               </div>
             </div>
