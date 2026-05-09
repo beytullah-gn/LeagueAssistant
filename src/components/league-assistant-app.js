@@ -214,6 +214,124 @@ function buildClientCandidateAnalysis({
   };
 }
 
+function createFallbackRecommendation({
+  champion,
+  role,
+  boardSummary,
+  laneOpponent,
+  score,
+  topScore,
+}) {
+  const needs = (boardSummary?.needs || []).map((entry) => entry.toLowerCase());
+  const needsFrontline = needs.some((entry) => entry.includes("frontline"));
+  const needsPhysical = needs.some((entry) => entry.includes("physical"));
+  const deltaFromTop = Math.max(0, topScore - score);
+
+  return {
+    slug: champion.slug,
+    name: champion.name,
+    title: champion.title,
+    portraitUrl: champion.portraitUrl,
+    roles: champion.roles || [],
+    archetypes: champion.archetypes || [],
+    damageProfile: champion.damageProfile || champion.attackType || "mixed",
+    powerCurve: champion.powerCurve || "balanced",
+    mobilityTier: Number(champion.mobilityTier || 0),
+    durabilityTier: Number(champion.durabilityTier || 0),
+    crowdControlTier: Number(champion.crowdControlTier || 0),
+    engageTier: Number(champion.engageTier || 0),
+    utilityTier: Number(champion.utilityTier || 0),
+    objectiveTier: Number(champion.objectiveTier || 0),
+    score,
+    blindScore: clamp(Math.round(score * 0.42), 20, 95),
+    confidence: clamp(78 - deltaFromTop, 34, 79),
+    futureRisk: deltaFromTop <= 6 ? "stable" : deltaFromTop <= 14 ? "medium" : "high",
+    treeScore: score,
+    priorityTier: deltaFromTop <= 4 ? "S" : deltaFromTop <= 10 ? "A" : "B",
+    riskLevel: deltaFromTop <= 8 ? "low" : deltaFromTop <= 15 ? "medium" : "high",
+    identitySummary:
+      champion.identitySummary ||
+      champion.shortBio ||
+      `${champion.name} remains a playable ${roleLabel(role)} option for the current board.`,
+    matchupSummary: laneOpponent
+      ? `${champion.name} is being judged into ${laneOpponent.name} on the current lane read.`
+      : "Lane read is still light, so this fallback is leaning on role fit and board shape.",
+    reasons: [
+      champion.strengths?.[0] || `${champion.name} fits the selected role cleanly.`,
+      needsFrontline && Number(champion.durabilityTier || 0) >= 3
+        ? `${champion.name} helps stabilize the frontline need on this board.`
+        : boardSummary?.needs?.[0] || "This pick keeps the draft flexible while more slots are unknown.",
+      needsPhysical && champion.damageProfile === "physical"
+        ? "Adds the physical damage profile the board is currently missing."
+        : champion.strengths?.[1] || "Can scale with clearer draft information as more champions are locked.",
+    ].filter(Boolean),
+    riskNotes: [
+      champion.weaknesses?.[0] || "This is a lightweight client fallback, not the full draft engine output.",
+      laneOpponent ? `Lane details versus ${laneOpponent.name} may sharpen after more picks lock in.` : "More locked picks will improve the draft read.",
+    ].filter(Boolean),
+    caution:
+      champion.weaknesses?.[0] ||
+      "Fallback scoring is active because the backend did not return ranked recommendations for this state.",
+    expectedEnemyAnswers: [],
+    bestFollowUp: null,
+  };
+}
+
+function buildFallbackRecommendations({
+  champions,
+  role,
+  blockedChampionSlugs,
+  boardSummary,
+  laneOpponent,
+}) {
+  const needs = (boardSummary?.needs || []).map((entry) => entry.toLowerCase());
+  const needsFrontline = needs.some((entry) => entry.includes("frontline"));
+  const needsPhysical = needs.some((entry) => entry.includes("physical"));
+
+  const scoredChampions = champions
+    .filter(
+      (champion) =>
+        champion?.slug &&
+        Array.isArray(champion.roles) &&
+        champion.roles.includes(role) &&
+        !blockedChampionSlugs.has(champion.slug)
+    )
+    .map((champion) => {
+      const score = clamp(
+        Math.round(
+          46 +
+            Number(champion.waveclearTier || 0) * 3 +
+            Number(champion.objectiveTier || 0) * 3 +
+            Number(champion.utilityTier || 0) * 2 +
+            Number(champion.mobilityTier || 0) * 2 +
+            Number(champion.engageTier || 0) * 2 +
+            Number(champion.crowdControlTier || 0) * 2 +
+            Number(champion.durabilityTier || 0) * 2 +
+            (needsFrontline ? Number(champion.durabilityTier || 0) * 2 : 0) +
+            (needsPhysical && champion.damageProfile === "physical" ? 8 : 0)
+        ),
+        25,
+        98
+      );
+
+      return { champion, score };
+    })
+    .sort((left, right) => right.score - left.score);
+
+  const topScore = scoredChampions[0]?.score || 0;
+
+  return scoredChampions.slice(0, 5).map(({ champion, score }) =>
+    createFallbackRecommendation({
+      champion,
+      role,
+      boardSummary,
+      laneOpponent,
+      score,
+      topScore,
+    })
+  );
+}
+
 async function postJson(url, body, signal) {
   const response = await fetch(url, {
     method: "POST",
@@ -696,11 +814,20 @@ export default function LeagueAssistantApp({
             ...enemyBans.filter(Boolean),
             candidateChampionSlug,
           ]);
-          const visibleRecommendations = (response.recommendations || [])
+          const serverRecommendations = (response.recommendations || [])
             .filter((entry) => !blockedChampionSlugs.has(entry.slug))
             .slice(0, 5);
+          const visibleRecommendations = serverRecommendations.length
+            ? serverRecommendations
+            : buildFallbackRecommendations({
+                champions,
+                role,
+                blockedChampionSlugs,
+                boardSummary: response.boardSummary || null,
+                laneOpponent: response.laneOpponent || null,
+              });
           const fallbackTopRecommendation =
-            visibleRecommendations[0] || response.recommendations?.[0] || null;
+            visibleRecommendations[0] || serverRecommendations[0] || null;
 
           setRecommendations(visibleRecommendations);
           setBoardSummary(response.boardSummary || null);
